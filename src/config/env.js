@@ -44,8 +44,9 @@ const schema = z.object({
   FRONTEND_URL: z.string().url().default("http://localhost:3000"),
   SETUP_TOKEN_TTL_HOURS: z.coerce.number().int().positive().default(72),
   // SMTP (Nodemailer). If SMTP_HOST is unset the mailer falls back to logging
-  // the email to the console — dev/CI works without real credentials.
-  MAIL_FROM: z.string().default("Invensis Learning Portal <no-reply@invensis.net>"),
+  // the email to the console — dev/CI works without real credentials. All mail
+  // is sent FROM the operations mailbox (hardcoded in lib/mailer.js), so there
+  // is no configurable sender address.
   // Where admin-facing support-ticket notifications are sent (new ticket, customer reply).
   SUPPORT_EMAIL: z.string().default("operations@invensislearning.com"),
   SMTP_HOST: z.string().optional(),

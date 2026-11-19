@@ -14,6 +14,11 @@ import { users } from "../db/schema.js";
 // Blind-copied on every outgoing email for oversight.
 const MAIL_BCC = "operations@invensislearning.com";
 
+// Every outbound email is sent from the operations mailbox, so all mail comes
+// from one monitored address and replies reach the team. Used as the default
+// `from` for transactional mail and explicitly by the composed/ticket senders.
+const OPERATIONS_FROM = "Invensis Learning <operations@invensislearning.com>";
+
 let transporter = null;
 
 function getTransporter() {
@@ -61,7 +66,7 @@ async function resolveDeliveryTo(to) {
 
 async function sendMail({ from, to, cc, subject, text, html }) {
   const deliverTo = await resolveDeliveryTo(to);
-  const msg = { from: from ?? env.MAIL_FROM, to: deliverTo, bcc: MAIL_BCC, subject, text, html };
+  const msg = { from: from ?? OPERATIONS_FROM, to: deliverTo, bcc: MAIL_BCC, subject, text, html };
   if (cc) msg.cc = cc; // optional CC (e.g. a learner's sponsor on info emails)
   await getTransporter().sendMail(msg);
   return msg;
@@ -173,10 +178,9 @@ const cohortSignoff = (line, name) =>
 const firstNameOf = (name) => (name || "").trim().split(/\s+/)[0] || "there";
 
 /* ── Admin-composed free-text email ──────────────────────────────
-   Sent from the operations mailbox (so replies reach the team) rather than the
-   transactional no-reply. The body is whatever an admin typed, HTML-escaped and
-   wrapped in the shared branded shell. */
-const COMPOSED_FROM = "Invensis Learning <operations@invensislearning.com>";
+   Sent from the operations mailbox (so replies reach the team). The body is
+   whatever an admin typed, HTML-escaped and wrapped in the shared branded shell. */
+const COMPOSED_FROM = OPERATIONS_FROM;
 
 function escapeHtml(s = "") {
   return String(s)
@@ -495,9 +499,9 @@ export async function sendPasswordResetEmail(user, link) {
 }
 
 /* ── Support-ticket notifications ─────────────────────────────────
-   Sent from the operations mailbox so replies reach support. User-entered
+   Sent from the operations mailbox so replies reach the team. User-entered
    content (subject, description, message) is HTML-escaped. */
-const SUPPORT_FROM = "Invensis Learning Support <operations@invensislearning.com>";
+const SUPPORT_FROM = OPERATIONS_FROM;
 const nl2br = (s = "") => escapeHtml(s).replace(/\n/g, "<br>");
 
 /** New ticket → the admin support inbox. */
