@@ -2,7 +2,6 @@ import { Router } from "express";
 import * as ctrl from "./learner.controller.js";
 import * as ticketCtrl from "../tickets/tickets.controller.js";
 import { verifyToken } from "../../middleware/verify-token.js";
-import { requireRole } from "../../middleware/require-role.js";
 import { asyncHandler } from "../../lib/async-handler.js";
 
 const router = Router();
@@ -38,10 +37,12 @@ router.get(
   asyncHandler(ctrl.listMyVoucherBookings)
 );
 
+// Capability-based (verifyToken only, no role gate): the service 403s unless the
+// caller holds a live seat on this training, so a user whose default portal is
+// sponsor but who also attends a course can still open their own training.
 router.get(
   "/training/:trainingId",
   verifyToken,
-  requireRole("learner"),
   asyncHandler(ctrl.getTrainingDetail)
 );
 
