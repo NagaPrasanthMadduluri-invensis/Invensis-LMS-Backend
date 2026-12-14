@@ -10,7 +10,9 @@ import { db } from "../config/db.js";
  * explicitly-assigned role isn't hidden before its relationships exist
  * (e.g. a fresh sponsor account with no orders yet still reports sponsor:true).
  *
- *   sponsor  → owns ≥1 order            (orders.sponsor_user_id = me)
+ *   sponsor  → sponsors a seat for SOMEONE ELSE — owns an order with an enrolment
+ *              for another person (a self-purchase, where the buyer is also the
+ *              learner, does NOT make you a sponsor)
  *   learner  → has ≥1 confirmed enrolment (participants.user_id = me)
  *   trainer  → has a trainers row
  *   admin    → role is admin
@@ -19,7 +21,13 @@ export async function resolveCapabilities(user) {
   const res = await db.execute(sql`
     SELECT
       EXISTS(SELECT 1 FROM trainers WHERE user_id = ${user.id}) AS is_trainer,
-      EXISTS(SELECT 1 FROM orders   WHERE sponsor_user_id = ${user.id}) AS is_sponsor,
+      EXISTS(
+        SELECT 1 FROM orders o
+        JOIN enrolments e ON e.order_id = o.id
+        JOIN participants p ON p.id = e.participant_id
+        WHERE o.sponsor_user_id = ${user.id}
+          AND p.user_id IS DISTINCT FROM ${user.id}
+      ) AS is_sponsor,
       EXISTS(
         SELECT 1 FROM enrolments e
         JOIN participants p ON p.id = e.participant_id
